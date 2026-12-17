@@ -2,9 +2,57 @@ import {env,pipeline} from './engine/transformers.min.js'
 env.allowLocalModels=false
 env.backends.onnx.wasm.wasmPaths=new URL('./engine/',self.location.href).href
 env.backends.onnx.wasm.numThreads=1
+env.remoteHost='https://modelscope.cn/models/'
+env.remotePathTemplate='{model}/resolve/master/'
+const coreHash='c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39'
+async function verified(bytes){
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(hash!==coreHash)throw Error('runtime integrity')
+ return new Uint8Array(bytes)
+}
+async function loadCore(){
+ const cache=await caches.open('idea-runtime-v1').catch(()=>null)
+ const key=new URL('./engine/'+coreHash,self.location.href)
+ const hit=await cache?.match(key)
+ if(hit)try{return await verified(await hit.arrayBuffer())}catch{await cache.delete(key)}
+ const pieces=new Array(16)
+ let next=0,done=0
+ async function download(){
+  while(next<pieces.length){
+   const i=next++
+   const url='./engine/core-'+String(i).padStart(2,'0')+'.bin'
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const r=await fetch(url,{signal:AbortSignal.timeout(22000)})
+     if(!r.ok)throw Error('runtime unavailable')
+     pieces[i]=await r.arrayBuffer()
+     postMessage({status:'正在准备运行组件 · '+(++done)+' / '+pieces.length})
+     break
+    }catch(e){if(attempt===2)throw e}
+   }
+  }
+ }
+ let bytes
+ try{
+  await Promise.all(Array.from({length:5},download))
+  const stream=new Blob(pieces).stream().pipeThrough(new DecompressionStream('gzip'))
+  bytes=await verified(await new Response(stream).arrayBuffer())
+ }catch{
+  const r=await fetch('./engine/ort-wasm-simd-threaded.jsep.wasm')
+  bytes=await verified(await r.arrayBuffer())
+ }
+ if(cache)await cache.put(key,new Response(bytes)).catch(()=>{})
+ return bytes
+}
+
 let model
 self.onmessage=async ({data:{idea,base}})=>{
  try{
+ if(!model) {
+  postMessage({status:'正在准备运行组件…'})
+  env.backends.onnx.wasm.wasmBinary=await loadCore()
+  postMessage({status:'正在从魔搭社区加载 Qwen…'})
+ }
  model??=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'int8',device:'wasm',progress_callback:e=>{
  if(e.status==='progress'&&e.file.includes('onnx'))postMessage({status:'正在下载中文模型 · '+Math.round(e.loaded/1e6)+' / 512 MB'})
  else if(e.status==='done'&&e.file.includes('onnx'))postMessage({status:'正在载入模型…'})

@@ -86,7 +86,7 @@ state.mine.forEach(d=>d[6]=Math.max(0,30-Math.floor((Date.now()-d[11])/86400000)
 render()
 let engine
 function studio(){
-show('一句话生成创意',`<div class="studio"><p>说说你想为谁做什么产品，解决什么问题。</p><textarea maxlength="180" aria-label="产品想法" placeholder="例如，给经常忘记喝水的上班族做一款会发光提醒的水杯"></textarea><div class="row"><button>阅读台灯</button><button>陪伴机器人</button><button>通勤背包</button></div><button class="primary" id="generate">AI 生成提案和示意图</button><small>首次使用需从 Hugging Face 下载约 520 MB 的 Qwen 中文模型，建议使用电脑和 Wi-Fi。文案在本机生成，概念图按产品类型绘制。</small><p role="status" id="notice"></p><button class="plain" id="instant">快速套用模板和示意图</button><button class="plain" id="manual">手动填写创意</button></div>`)
+show('一句话生成创意',`<div class="studio"><p>说说你想为谁做什么产品，解决什么问题。</p><textarea maxlength="180" aria-label="产品想法" placeholder="例如，给经常忘记喝水的上班族做一款会发光提醒的水杯"></textarea><div class="row"><button>阅读台灯</button><button>陪伴机器人</button><button>通勤背包</button></div><button class="primary" id="generate">AI 生成提案和示意图</button><small>首次使用需从魔搭社区下载约 520 MB 的 Qwen 中文模型，建议使用电脑和 Wi-Fi。文案在本机生成，概念图按产品类型绘制。</small><p role="status" id="notice"></p><button class="plain" id="instant">快速套用模板和示意图</button><button class="plain" id="manual">手动填写创意</button></div>`)
 const box=$('.studio textarea'),status=$('#notice'),ai=$('#generate')
 let busy=false,timer
 const stop=()=>{clearTimeout(timer);if(busy){engine?.terminate();engine=null;busy=false}}
