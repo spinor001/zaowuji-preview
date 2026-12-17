@@ -113,7 +113,7 @@ ai.onclick=()=>{
  const watchdog=()=>{clearTimeout(timer);timer=setTimeout(fail,180000)}
  watchdog()
  try{
- engine??=new Worker('./writer.js',{type:'module'})
+ engine??=new Worker('./writer.js?v=ms1',{type:'module'})
  engine.onerror=fail
  engine.onmessage=({data})=>{
  if(!busy)return
